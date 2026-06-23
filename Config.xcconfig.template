@@ -1,0 +1,11 @@
+// Development Team ID (Apple Developer Portal)
+DEVELOPMENT_TEAM = <YOUR_DEVELOPMENT_TEAM_ID>
+
+// Product Bundle Identifier
+PRODUCT_BUNDLE_IDENTIFIER = <YOUR_BUNDLE_IDENTIFIER>
+
+// Google OAuth Client ID
+GOOGLE_CLIENT_ID = <YOUR_GOOGLE_CLIENT_ID>
+
+// Google OAuth URL Scheme (reversed Client ID, e.g., com.googleusercontent.apps.xxx)
+GOOGLE_URL_SCHEME = <YOUR_GOOGLE_URL_SCHEME>

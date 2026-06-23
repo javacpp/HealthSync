@@ -1,0 +1,29 @@
+# Xcode
+#
+# Reference: https://github.com/github/gitignore/blob/main/Swift.gitignore
+
+# Build artifacts
+build/
+DerivedData/
+
+# Xcode user-specific files
+*.xcuserdatad
+xcuserdata/
+
+# Xcode state and workspace files
+*.xccheckout
+*.xcworkspace/
+!*.xcworkspace/contents.xcworkspacedata
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Configuration Files
+Config.xcconfig
+
