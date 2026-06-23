@@ -113,90 +113,36 @@ final class ExportManager {
         types: Set<HealthDataType>,
         from startDate: Date,
         to endDate: Date,
-        healthKitManager: HealthKitManager
+        googleHealthService: GoogleHealthService,
+        token: String
     ) async throws -> URL {
         let startStr = dateOnlyFormatter.string(from: startDate)
         let endStr = dateOnlyFormatter.string(from: endDate)
 
-        var stepRecords: [ExportStepRecord]?
-        var heartRateRecords: [ExportHeartRateRecord]?
-        var sleepRecords: [ExportSleepRecord]?
-        var weightRecords: [ExportWeightRecord]?
-        var calorieRecords: [ExportCalorieRecord]?
+        var rawResponses: [String: Any] = [:]
 
         for type in types.sorted(by: { $0.rawValue < $1.rawValue }) {
             try Task.checkCancellation()
 
-            switch type {
-            case .steps:
-                let data = try await healthKitManager.readSteps(from: startDate, to: endDate)
-                stepRecords = data.map { record in
-                    ExportStepRecord(
-                        timestampStart: isoFormatter.string(from: record.startDate),
-                        timestampEnd: isoFormatter.string(from: record.endDate),
-                        count: record.count,
-                        source: record.source
-                    )
-                }
-
-            case .heartRate:
-                let data = try await healthKitManager.readHeartRate(from: startDate, to: endDate)
-                heartRateRecords = data.map { record in
-                    ExportHeartRateRecord(
-                        timestamp: isoFormatter.string(from: record.date),
-                        bpm: record.bpm,
-                        source: record.source
-                    )
-                }
-
-            case .sleep:
-                let data = try await healthKitManager.readSleep(from: startDate, to: endDate)
-                sleepRecords = data.map { record in
-                    ExportSleepRecord(
-                        timestampStart: isoFormatter.string(from: record.startDate),
-                        timestampEnd: isoFormatter.string(from: record.endDate),
-                        stage: record.stage,
-                        source: record.source
-                    )
-                }
-
-            case .weight:
-                let data = try await healthKitManager.readWeight(from: startDate, to: endDate)
-                weightRecords = data.map { record in
-                    ExportWeightRecord(
-                        timestamp: isoFormatter.string(from: record.date),
-                        kg: record.kg,
-                        source: record.source
-                    )
-                }
-
-            case .activeCalories:
-                let data = try await healthKitManager.readCalories(from: startDate, to: endDate)
-                calorieRecords = data.map { record in
-                    ExportCalorieRecord(
-                        timestampStart: isoFormatter.string(from: record.startDate),
-                        timestampEnd: isoFormatter.string(from: record.endDate),
-                        kcal: record.kcal,
-                        source: record.source
-                    )
-                }
+            let data = try await googleHealthService.fetchRawJSON(
+                dataType: type,
+                token: token,
+                from: startDate,
+                to: endDate
+            )
+            if let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                rawResponses[type.rawValue] = json
             }
         }
 
-        let export = HealthExport(
-            exportDate: isoFormatter.string(from: Date()),
-            timezone: TimeZone.current.identifier,
-            dateRange: DateRange(from: startStr, to: endStr),
-            steps: stepRecords,
-            heartRate: heartRateRecords,
-            sleep: sleepRecords,
-            weight: weightRecords,
-            activeCalories: calorieRecords
-        )
+        let envelope: [String: Any] = [
+            "exportDate": isoFormatter.string(from: Date()),
+            "timezone": TimeZone.current.identifier,
+            "dateRange": ["from": startStr, "to": endStr],
+            "googleHealthResponses": rawResponses
+        ]
 
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .prettyPrinted
-        let jsonData = try encoder.encode(export)
+        let jsonData = try JSONSerialization.data(withJSONObject: envelope, options: [.prettyPrinted, .sortedKeys])
 
         let filename = "health_export_\(startStr)_\(endStr).json"
         let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent(filename)

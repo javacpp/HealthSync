@@ -198,6 +198,60 @@ actor GoogleHealthService {
         return allRecords
     }
 
+    // MARK: - Raw JSON Fetch (for export)
+
+    /// Fetches all pages of raw JSON for the given data type and returns
+    /// the original Google Health API response with all dataPoints merged.
+    func fetchRawJSON(
+        dataType: HealthDataType,
+        token: String,
+        from startDate: Date,
+        to endDate: Date
+    ) async throws -> Data {
+        let (apiDataType, filterField, pageSize) = apiParams(for: dataType)
+        var allDataPoints: [[String: Any]] = []
+        var pageToken: String? = nil
+
+        repeat {
+            try Task.checkCancellation()
+            let (data, _) = try await fetchPage(
+                dataType: apiDataType,
+                filterField: filterField,
+                token: token,
+                startDate: startDate,
+                endDate: endDate,
+                pageToken: pageToken,
+                pageSize: pageSize
+            )
+            guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                break
+            }
+            if let points = json["dataPoints"] as? [[String: Any]] {
+                allDataPoints.append(contentsOf: points)
+            }
+            pageToken = json["nextPageToken"] as? String
+        } while pageToken != nil
+
+        let merged: [String: Any] = ["dataPoints": allDataPoints]
+        return try JSONSerialization.data(withJSONObject: merged, options: [.prettyPrinted, .sortedKeys])
+    }
+
+    /// Maps HealthDataType to the API path, filter field, and page size used by fetchPage.
+    private func apiParams(for type: HealthDataType) -> (dataType: String, filterField: String, pageSize: Int) {
+        switch type {
+        case .steps:
+            return ("steps", "steps.interval.start_time", Config.maxPageSize)
+        case .heartRate:
+            return ("heart-rate", "heart_rate.sample_time.physical_time", Config.maxPageSize)
+        case .sleep:
+            return ("sleep", "sleep.interval.end_time", 25)
+        case .weight:
+            return ("weight", "weight.sample_time.physical_time", Config.maxPageSize)
+        case .activeCalories:
+            return ("active-energy-burned", "active_energy_burned.interval.start_time", Config.maxPageSize)
+        }
+    }
+
     // MARK: - Private Networking
 
     private func fetchPage(

@@ -16,6 +16,7 @@ struct ShareSheet: UIViewControllerRepresentable {
 
 struct ExportView: View {
     @Environment(HealthKitManager.self) private var healthKitManager
+    @Environment(GoogleAuthManager.self) private var authManager
 
     @State private var selectedTypes: Set<HealthDataType> = Set(HealthDataType.allCases)
     @State private var startDate = Calendar.current.date(byAdding: .day, value: -7, to: .now)!
@@ -152,7 +153,18 @@ struct ExportView: View {
                 case .csv:
                     urls = try await exportManager.exportToCSV(types: selectedTypes, from: startDate, to: endDate, healthKitManager: healthKitManager)
                 case .json:
-                    let url = try await exportManager.exportToJSON(types: selectedTypes, from: startDate, to: endDate, healthKitManager: healthKitManager)
+                    guard let token = await authManager.getAccessToken() else {
+                        errorMessage = "Not signed in to Google. Please sign in first."
+                        return
+                    }
+                    let service = GoogleHealthService()
+                    let url = try await exportManager.exportToJSON(
+                        types: selectedTypes,
+                        from: startDate,
+                        to: endDate,
+                        googleHealthService: service,
+                        token: token
+                    )
                     urls = [url]
                 }
 
