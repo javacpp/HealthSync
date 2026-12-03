@@ -58,3 +58,12 @@ To authenticate with Google Sign-In:
 - `HealthSync/Services`: Core business logic including managers for HealthKit (`HealthKitManager`), Google Auth (`GoogleAuthManager`), Google Health API communication (`GoogleHealthService`), and exports (`ExportManager`).
 - `HealthSync/Views`: SwiftUI user interface components (`SyncView`, `ExportView`, `SettingsView`).
 - `HealthSync/Models`: Decodable types matching HealthKit and Google Health API data representations.
+
+---
+
+## License
+
+This project is licensed under the **PolyForm Noncommercial License 1.0.0** — see the [LICENSE](LICENSE) file for details.
+
+- **Personal & non-commercial use** is permitted free of charge.
+- **Commercial / business use** is not permitted under this license. To inquire about a paid commercial license, please contact Dustin Wang via [LinkedIn](https://www.linkedin.com/in/dustin-wang-759b96159/) or open an issue on [GitHub](https://github.com/javacpp/HealthSync/issues).
